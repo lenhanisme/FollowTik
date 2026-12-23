@@ -1,14 +1,17 @@
 name: Run FollowTik
 
 on:
-  workflow_dispatch: # Cho phép bấm chạy thủ công ngay lập tức để test
+  workflow_dispatch:
   schedule:
-    - cron: '*/20 * * * *' # Tự động chạy mỗi 20 phút một lần
+    - cron: '*/22 * * * *' # Chạy mỗi 22 phút (~1.960 lần/tháng, vừa khít 2.000 phút miễn phí)
+
+permissions:
+  contents: write # Cấp quyền để tự động lưu file tik_state.json vào repo
 
 jobs:
   run-script:
     runs-on: ubuntu-latest
-    timeout-minutes: 5 # Tự ngắt sau 5 phút nếu script có vòng lặp vô tận (while True)
+    timeout-minutes: 2 # Giảm xuống 2 phút vì code mới chạy xong trong ~15 giây
 
     steps:
       - name: Tải code từ repo
@@ -20,9 +23,15 @@ jobs:
           python-version: '3.11'
 
       - name: Cài thư viện cần thiết
-        run: |
-          pip install requests
+        run: pip install -q requests
 
       - name: Chạy file followtik.py
+        run: python followtik.py
+
+      - name: Lưu kết quả vào tik_state.json
         run: |
-          python followtik.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add tik_state.json
+          git diff --staged --quiet || git commit -m "chore: update state [skip ci]"
+          git push
