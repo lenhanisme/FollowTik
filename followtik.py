@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tăng follow TikTok tự động cho @nh4nz (Bản Single-Shot tối ưu cho GitHub Actions / Cron)."""
+"""Tăng follow TikTok tự động cho @nh4nz (Single-Shot + Đồng bộ UA & Client Hints)."""
 from __future__ import annotations
 
 import argparse
@@ -23,10 +23,83 @@ KNOWN_UIDS = {
     "nh4nz": "7053130712026711041",
 }
 
-USER_AGENTS = [
-    "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+# Danh sách hồ sơ thiết bị đồng bộ (User-Agent + Client Hints)
+DEVICE_PROFILES = [
+    # Android (Chrome)
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36",
+        "mobile": "?1",
+        "platform": '"Android"',
+        "ch_ua": '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36",
+        "mobile": "?1",
+        "platform": '"Android"',
+        "ch_ua": '"Chromium";v="133", "Not:A-Brand";v="24", "Google Chrome";v="133"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36",
+        "mobile": "?1",
+        "platform": '"Android"',
+        "ch_ua": '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 13; Redmi Note 12 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Mobile Safari/537.36",
+        "mobile": "?1",
+        "platform": '"Android"',
+        "ch_ua": '"Chromium";v="132", "Not:A-Brand";v="24", "Google Chrome";v="132"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 14; CPH2581) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36",
+        "mobile": "?1",
+        "platform": '"Android"',
+        "ch_ua": '"Chromium";v="133", "Not:A-Brand";v="24", "Google Chrome";v="133"',
+    },
+    # iPhone (Safari & Chrome - Safari không gửi sec-ch-ua mặc định)
+    {
+        "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
+        "mobile": None,
+        "platform": None,
+        "ch_ua": None,
+    },
+    {
+        "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1",
+        "mobile": None,
+        "platform": None,
+        "ch_ua": None,
+    },
+    {
+        "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/134.0.6998.33 Mobile/15E148 Safari/604.1",
+        "mobile": None,
+        "platform": None,
+        "ch_ua": None,
+    },
+    # Windows & macOS (Chrome / Edge)
+    {
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+        "mobile": "?0",
+        "platform": '"Windows"',
+        "ch_ua": '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36 Edg/133.0.0.0",
+        "mobile": "?0",
+        "platform": '"Windows"',
+        "ch_ua": '"Chromium";v="133", "Not:A-Brand";v="24", "Microsoft Edge";v="133"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+        "mobile": "?0",
+        "platform": '"macOS"',
+        "ch_ua": '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
+    },
+    {
+        "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_2) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
+        "mobile": None,
+        "platform": None,
+        "ch_ua": None,
+    },
 ]
 
 try:
@@ -34,15 +107,12 @@ try:
 except Exception:
     pass
 
-
 def say(msg: str) -> None:
     print(f"[{dt.datetime.now():%H:%M:%S}] {msg}", flush=True)
-
 
 def clean_name(v: str) -> str:
     v = re.sub(r"^https?://(www\.|m\.)?tiktok\.com/@?", "", (v or "").strip(), flags=re.I)
     return v.split("?")[0].split("/")[0].lstrip("@").strip()
-
 
 class ApiError(Exception):
     def __init__(self, status: int, body: dict | None, text: str = ""):
@@ -56,7 +126,6 @@ class ApiError(Exception):
     token_bad = property(lambda s: s.code in ("token_missing", "token_invalid", "token_expired") or s.status == 401)
     not_found = property(lambda s: s.code in ("not_found", "user_not_found") or s.status == 404)
 
-
 class Tik:
     def __init__(self, base=BASE, proxy: str | None = None, timeout=30):
         self.base, self.timeout = base.rstrip("/"), timeout
@@ -64,15 +133,26 @@ class Tik:
         self.s = requests.Session()
         if self.proxy:
             self.s.proxies.update({"http": self.proxy, "https": self.proxy})
-        self.s.headers.update({
-            "user-agent": random.choice(USER_AGENTS),
+
+        profile = random.choice(DEVICE_PROFILES)
+        headers = {
+            "user-agent": profile["ua"],
             "accept": "application/json, text/plain, */*",
             "accept-language": "vi-VN,vi;q=0.9,en;q=0.8",
             "content-type": "application/json",
             "x-requested-with": "XMLHttpRequest",
             "origin": self.base,
             "referer": self.base + LANDING,
-        })
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "same-origin",
+        }
+        if profile["ch_ua"]:
+            headers["sec-ch-ua"] = profile["ch_ua"]
+            headers["sec-ch-ua-mobile"] = profile["mobile"]
+            headers["sec-ch-ua-platform"] = profile["platform"]
+
+        self.s.headers.update(headers)
         ad = HTTPAdapter(pool_connections=2, pool_maxsize=2, max_retries=0)
         self.s.mount("https://", ad)
         self.s.mount("http://", ad)
@@ -126,9 +206,7 @@ class Tik:
             raise err
         raise RuntimeError("Gửi request thất bại")
 
-
 FIELDS = ("username", "requests_ok", "delivered", "rounds", "last_run", "note")
-
 
 def load_state() -> dict:
     try:
@@ -136,7 +214,6 @@ def load_state() -> dict:
             return json.load(f)
     except Exception:
         return {}
-
 
 def save_state(task: dict) -> None:
     data = {task["username"].lower(): {f: task[f] for f in FIELDS}}
@@ -146,7 +223,6 @@ def save_state(task: dict) -> None:
         os.replace(STATE_FILE + ".tmp", STATE_FILE)
     except Exception:
         pass
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Tăng follow TikTok (1 lượt/lần chạy).")
