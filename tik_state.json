@@ -1,10 +1,10 @@
 {
   "nh4nz": {
     "username": "nh4nz",
-    "requests_ok": 0,
-    "delivered": 0,
-    "rounds": 6,
-    "last_run": "2026-12-24 03:28:04",
-    "note": "Lỗi 400: Search again: this request has no valid x-a74nk ticket."
+    "requests_ok": 1,
+    "delivered": 58,
+    "rounds": 7,
+    "last_run": "2026-12-24 10:55:37",
+    "note": "OK"
   }
 }
