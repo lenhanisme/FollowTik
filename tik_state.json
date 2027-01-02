@@ -3,8 +3,8 @@
     "username": "nh4nz",
     "requests_ok": 1,
     "delivered": 58,
-    "rounds": 41,
-    "last_run": "2027-01-02 03:32:56",
-    "note": "Không lấy được token: 403 Client Error: Forbidden for url: https://tikfollowers.com/api/token?scope=tools"
+    "rounds": 42,
+    "last_run": "2027-01-02 10:49:58",
+    "note": "Lỗi 403: Please complete the security check and try again."
   }
 }
